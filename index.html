@@ -1,0 +1,1149 @@
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Manager — Staff, Attendance & Khata</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  @media print {
+    body * { visibility: hidden; }
+    #printable-slip, #printable-slip * { visibility: visible; }
+    #printable-slip { position: absolute; left: 0; top: 0; width: 100%; }
+  }
+</style>
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen pb-24 md:pb-0">
+
+<!-- ============ DESKTOP SIDEBAR ============ -->
+<aside class="hidden md:flex flex-col w-64 bg-slate-900 text-white fixed inset-y-0 left-0 p-4 z-40">
+  <div class="flex items-center gap-3 px-2 py-3 border-b border-slate-700 mb-5">
+    <div class="bg-emerald-500 p-2 rounded-lg"><i class="fa-solid fa-store text-xl"></i></div>
+    <div>
+      <h1 class="font-bold text-base leading-tight" id="sideShopName">My Shop</h1>
+      <p class="text-xs text-gray-400">Staff, Khata & Salary</p>
+    </div>
+  </div>
+  <nav class="flex-1 space-y-1" id="deskNav"></nav>
+  <div class="border-t border-slate-700 pt-3 space-y-2">
+    <button onclick="lockApp()" class="w-full text-xs bg-slate-800 hover:bg-slate-700 rounded px-3 py-2 text-gray-300"><i class="fa-solid fa-lock mr-1"></i> Lock App</button>
+    <button onclick="openSettings()" class="w-full text-xs bg-slate-800 hover:bg-slate-700 rounded px-3 py-2 text-gray-300"><i class="fa-solid fa-gear mr-1"></i> Settings</button>
+    <div class="flex gap-2">
+      <button onclick="exportData()" class="flex-1 text-xs bg-slate-800 hover:bg-slate-700 rounded px-2 py-2 text-gray-300"><i class="fa-solid fa-download"></i> Backup</button>
+      <label class="flex-1 text-xs bg-slate-800 hover:bg-slate-700 rounded px-2 py-2 text-gray-300 text-center cursor-pointer"><i class="fa-solid fa-upload"></i> Restore<input type="file" accept=".json" class="hidden" onchange="importData(event)"></label>
+    </div>
+  </div>
+</aside>
+
+<!-- ============ MOBILE TOP BAR ============ -->
+<header class="md:hidden bg-slate-900 text-white p-3 flex items-center justify-between sticky top-0 z-40 shadow">
+  <div class="flex items-center gap-2">
+    <div class="bg-emerald-500 p-1.5 rounded-lg"><i class="fa-solid fa-store"></i></div>
+    <div>
+      <h1 class="font-bold text-sm leading-none" id="topShopName">My Shop</h1>
+      <span class="text-[11px] text-emerald-400" id="headerDate"></span>
+    </div>
+  </div>
+  <div class="flex gap-2 items-center">
+    <button onclick="lockApp()" class="text-gray-300 px-2" title="Lock"><i class="fa-solid fa-lock"></i></button>
+    <button onclick="openSettings()" class="text-gray-300 px-2" title="Settings"><i class="fa-solid fa-gear"></i></button>
+    <button onclick="openKhataModal()" class="bg-amber-500 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-full"><i class="fa-solid fa-plus"></i> Udhar</button>
+  </div>
+</header>
+
+<!-- ============ MAIN ============ -->
+<main class="md:ml-64 p-3 md:p-8 max-w-6xl">
+
+  <!-- ===== DASHBOARD ===== -->
+  <section id="tab-dashboard" class="tab-content space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl md:text-2xl font-bold">Shop Overview</h2>
+        <p class="text-xs text-gray-500">Attendance, udhar & salary at a glance</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openKhataModal()" class="hidden md:inline-flex bg-amber-500 hover:bg-amber-600 text-slate-900 px-4 py-2 rounded-lg font-bold text-sm shadow items-center gap-2"><i class="fa-solid fa-receipt"></i> + Udhar / Advance</button>
+        <button onclick="switchTab('attendance')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm shadow"><i class="fa-solid fa-clipboard-user mr-1"></i> Attendance</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+        <div class="bg-emerald-100 text-emerald-600 p-3 rounded-lg"><i class="fa-solid fa-user-check"></i></div>
+        <div><p class="text-[11px] text-gray-500">Present Today</p><h3 class="text-lg font-bold" id="dPresent">0/0</h3></div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+        <div class="bg-rose-100 text-rose-600 p-3 rounded-lg"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+        <div><p class="text-[11px] text-gray-500">Cash Advance</p><h3 class="text-lg font-bold text-rose-600" id="dAdvance">₹0</h3></div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+        <div class="bg-amber-100 text-amber-600 p-3 rounded-lg"><i class="fa-solid fa-basket-shopping"></i></div>
+        <div><p class="text-[11px] text-gray-500">Shop Items Udhar</p><h3 class="text-lg font-bold text-amber-600" id="dItems">₹0</h3></div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+        <div class="bg-blue-100 text-blue-600 p-3 rounded-lg"><i class="fa-solid fa-users"></i></div>
+        <div><p class="text-[11px] text-gray-500">Total Workers</p><h3 class="text-lg font-bold text-blue-600" id="dWorkers">0</h3></div>
+      </div>
+    </div>
+
+    <div id="alertBox" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+      <div class="flex gap-3 items-start">
+        <i class="fa-solid fa-triangle-exclamation text-red-500 mt-0.5"></i>
+        <div>
+          <h4 class="font-bold text-red-800 text-sm">⚠️ High Udhar Reminder!</h4>
+          <p class="text-xs text-red-700 mt-0.5" id="alertText"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-white p-4 rounded-xl border shadow-sm">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm"><i class="fa-solid fa-receipt text-amber-500 mr-1"></i> Recent Udhar / Advance</h3>
+          <button onclick="switchTab('khata')" class="text-xs text-emerald-600 font-bold">View All →</button>
+        </div>
+        <div id="dRecentKhata" class="divide-y divide-gray-100 max-h-72 overflow-y-auto"></div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border shadow-sm">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm"><i class="fa-solid fa-user-clock text-emerald-600 mr-1"></i> Today's Staff</h3>
+          <button onclick="switchTab('attendance')" class="text-xs text-emerald-600 font-bold">Update →</button>
+        </div>
+        <div id="dTodayAtt" class="divide-y divide-gray-100 max-h-72 overflow-y-auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ATTENDANCE ===== -->
+  <section id="tab-attendance" class="tab-content hidden space-y-4">
+    <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold">Daily Attendance</h2>
+        <p class="text-xs text-gray-500">P = Present, Half = Half Day, A = Absent, L = Paid Leave</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="date" id="attDate" onchange="renderAttendance()" class="border rounded-lg px-2 py-1.5 text-sm">
+        <button onclick="markAllPresent()" class="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-2 rounded-lg">All Present</button>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+      <div id="attList" class="divide-y divide-gray-100"></div>
+    </div>
+  </section>
+
+  <!-- ===== KHATA ===== -->
+  <section id="tab-khata" class="tab-content hidden space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold">Worker Khata <span class="text-sm font-normal text-gray-500">(Udhar & Advance)</span></h2>
+        <p class="text-xs text-gray-500">Never forget items taken or cash given — auto-cut from salary</p>
+      </div>
+      <button onclick="openKhataModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 px-4 py-2 rounded-lg font-bold text-sm shadow"><i class="fa-solid fa-plus"></i> New Entry</button>
+    </div>
+    <div id="khataCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <div class="bg-white rounded-xl border shadow-sm p-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+        <h3 class="font-bold text-sm">All Transactions</h3>
+        <select id="khataFilter" onchange="renderKhataTable()" class="border rounded-lg px-2 py-1.5 text-xs"></select>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-gray-50 text-gray-500 border-b">
+            <tr><th class="p-2">Date</th><th class="p-2">Worker</th><th class="p-2">Type</th><th class="p-2">Details</th><th class="p-2 text-right">Amount</th><th class="p-2"></th></tr>
+          </thead>
+          <tbody id="khataTable" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PAYROLL ===== -->
+  <section id="tab-payroll" class="tab-content hidden space-y-4">
+    <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold">Salary & Payslip</h2>
+        <p class="text-xs text-gray-500">Auto: Earned Salary − Cash Advance − Shop Items</p>
+      </div>
+      <input type="month" id="payMonth" onchange="renderPayroll()" class="border rounded-lg px-2 py-1.5 text-sm">
+    </div>
+    <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs min-w-[720px]">
+          <thead class="bg-gray-50 text-gray-500 border-b">
+            <tr>
+              <th class="p-3">Worker</th><th class="p-3">Days</th><th class="p-3">Earned</th>
+              <th class="p-3 text-rose-600">Advance</th><th class="p-3 text-amber-600">Items</th>
+              <th class="p-3 text-emerald-700">Net Pay</th><th class="p-3 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="payTable" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl border shadow-sm p-4">
+      <h3 class="font-bold text-sm mb-2"><i class="fa-solid fa-clock-rotate-left text-gray-400 mr-1"></i> Payment History</h3>
+      <div id="payHistory" class="divide-y divide-gray-100 text-xs"></div>
+    </div>
+  </section>
+
+  <!-- ===== WORKERS ===== -->
+  <section id="tab-workers" class="tab-content hidden space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold">Workers</h2>
+        <p class="text-xs text-gray-500">Add your shop staff with salary rates</p>
+      </div>
+      <button onclick="openWorkerModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm shadow"><i class="fa-solid fa-user-plus"></i> Add Worker</button>
+    </div>
+    <div id="workerCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </section>
+
+  <!-- ===== HOLIDAYS ===== -->
+  <section id="tab-holidays" class="tab-content hidden space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold">Shop Holidays</h2>
+        <p class="text-xs text-gray-500">Festival / off-days — no salary cut on these days</p>
+      </div>
+      <button onclick="openModal('holidayModal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm shadow"><i class="fa-solid fa-plus"></i> Add Holiday</button>
+    </div>
+    <div class="bg-white rounded-xl border shadow-sm p-4">
+      <div id="holidayList" class="divide-y divide-gray-100"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ MOBILE BOTTOM NAV ============ -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 text-gray-400 flex justify-around p-2 z-50 border-t border-slate-800" id="mobNav"></nav>
+
+<!-- ============ PASSWORD LOCK SCREEN ============ -->
+<div id="lockScreen" class="fixed inset-0 bg-slate-900 hidden items-center justify-center p-4 z-[100]">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+    <div class="text-center mb-4">
+      <div class="inline-flex bg-emerald-500 text-white p-3 rounded-full mb-2"><i class="fa-solid fa-lock text-xl"></i></div>
+      <h2 class="font-bold text-lg" id="lockTitle">Shop Locked</h2>
+      <p class="text-xs text-gray-500 mt-1" id="lockSub">Enter your password to open the shop manager.</p>
+    </div>
+
+    <form onsubmit="handleLockSubmit(event)" class="space-y-3">
+      <div>
+        <label class="text-xs font-bold block mb-1" id="lockPassLabel">Password</label>
+        <input type="password" id="lockPass" autocomplete="current-password" class="w-full border rounded-lg p-2.5 text-sm" placeholder="Enter password">
+      </div>
+
+      <div id="lockConfirmWrap" class="hidden">
+        <label class="text-xs font-bold block mb-1">Confirm Password</label>
+        <input type="password" id="lockPass2" autocomplete="new-password" class="w-full border rounded-lg p-2.5 text-sm" placeholder="Re-enter password">
+      </div>
+
+      <div id="lockRecoveryWrap" class="hidden space-y-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+        <p class="text-[11px] text-amber-800 font-bold">🔑 Recovery (used if you forget the password)</p>
+        <div>
+          <label class="text-xs font-bold block mb-1">Recovery Question</label>
+          <input type="text" id="lockRQ" class="w-full border rounded-lg p-2 text-sm" placeholder="e.g. My shop opening year?">
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">Answer</label>
+          <input type="text" id="lockRA" class="w-full border rounded-lg p-2 text-sm" placeholder="Your answer">
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+        <input type="checkbox" onchange="toggleShowPw(this.checked)" class="accent-emerald-600"> Show password
+      </label>
+
+      <p id="lockError" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2"></p>
+
+      <button type="submit" id="lockBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-sm shadow">Unlock</button>
+    </form>
+
+    <div class="flex justify-between items-center mt-4 text-xs">
+      <button id="lockForgot" onclick="forgotPassword()" class="text-blue-600 font-bold hover:underline">Forgot password?</button>
+      <button id="lockSkip" onclick="skipPassword()" class="text-gray-500 hover:underline hidden">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ KHATA MODAL ============ -->
+<div id="khataModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeModal('khataModal')" class="absolute top-3 right-4 text-gray-400 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <h3 class="font-bold text-lg mb-1"><i class="fa-solid fa-receipt text-amber-500"></i> Add Udhar / Advance</h3>
+    <p class="text-xs text-gray-500 mb-4">Record it now — auto-cut from salary later.</p>
+    <form onsubmit="saveKhata(event)" class="space-y-3">
+      <div>
+        <label class="text-xs font-bold block mb-1">Worker *</label>
+        <select id="kWorker" required class="w-full border rounded-lg p-2.5 text-sm"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="border rounded-lg p-2.5 flex items-center gap-2 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+          <input type="radio" name="kType" value="ITEM" checked onchange="toggleKType()" class="accent-amber-600">
+          <span class="text-xs font-bold">🛍️ Shop Item</span>
+        </label>
+        <label class="border rounded-lg p-2.5 flex items-center gap-2 cursor-pointer has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50">
+          <input type="radio" name="kType" value="CASH" onchange="toggleKType()" class="accent-rose-600">
+          <span class="text-xs font-bold">💵 Cash Advance</span>
+        </label>
+      </div>
+      <div id="kPresets">
+        <label class="text-xs font-bold block mb-1">Quick items:</label>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" onclick="preset('Cold Drink',40)" class="bg-gray-100 border px-2.5 py-1 rounded-full">🥤 Cold Drink ₹40</button>
+          <button type="button" onclick="preset('Cigarette / Tobacco',20)" class="bg-gray-100 border px-2.5 py-1 rounded-full">🚬 Cigarette ₹20</button>
+          <button type="button" onclick="preset('Wafers / Chips',20)" class="bg-gray-100 border px-2.5 py-1 rounded-full">🥔 Wafers ₹20</button>
+          <button type="button" onclick="preset('Chocolate',30)" class="bg-gray-100 border px-2.5 py-1 rounded-full">🍫 Chocolate ₹30</button>
+          <button type="button" onclick="preset('Ice Cream',50)" class="bg-gray-100 border px-2.5 py-1 rounded-full">🍦 Ice Cream ₹50</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold block mb-1">Item / Reason *</label>
+          <input type="text" id="kDesc" required class="w-full border rounded-lg p-2.5 text-sm" placeholder="e.g. 2 Cold Drinks">
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">Amount (₹) *</label>
+          <input type="number" id="kAmount" required min="1" class="w-full border rounded-lg p-2.5 text-sm font-bold" placeholder="₹">
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-bold block mb-1">Date</label>
+        <input type="date" id="kDate" required class="w-full border rounded-lg p-2 text-sm">
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg font-bold text-sm shadow">Save Entry</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ WORKER MODAL ============ -->
+<div id="workerModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl relative">
+    <button onclick="closeModal('workerModal')" class="absolute top-3 right-4 text-gray-400 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <h3 class="font-bold text-lg mb-4" id="wTitle">Add Worker</h3>
+    <form onsubmit="saveWorker(event)" class="space-y-3">
+      <input type="hidden" id="wId">
+      <div>
+        <label class="text-xs font-bold block mb-1">Full Name *</label>
+        <input type="text" id="wName" required class="w-full border rounded-lg p-2.5 text-sm" placeholder="e.g. Ramesh Kumar">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold block mb-1">Role</label>
+          <input type="text" id="wRole" class="w-full border rounded-lg p-2.5 text-sm" placeholder="e.g. Counter">
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">Phone</label>
+          <input type="tel" id="wPhone" class="w-full border rounded-lg p-2.5 text-sm" placeholder="Mobile">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold block mb-1">Salary Type</label>
+          <select id="wType" class="w-full border rounded-lg p-2.5 text-sm">
+            <option value="MONTHLY">Monthly</option>
+            <option value="DAILY">Daily Wage</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">Amount (₹) *</label>
+          <input type="number" id="wRate" required min="1" class="w-full border rounded-lg p-2.5 text-sm font-bold" placeholder="e.g. 12000">
+        </div>
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-sm shadow">Save Worker</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ HOLIDAY MODAL ============ -->
+<div id="holidayModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+    <button onclick="closeModal('holidayModal')" class="absolute top-3 right-4 text-gray-400 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <h3 class="font-bold text-lg mb-4">Add Shop Holiday</h3>
+    <form onsubmit="saveHoliday(event)" class="space-y-3">
+      <div>
+        <label class="text-xs font-bold block mb-1">Name *</label>
+        <input type="text" id="hName" required class="w-full border rounded-lg p-2.5 text-sm" placeholder="e.g. Diwali">
+      </div>
+      <div>
+        <label class="text-xs font-bold block mb-1">Date *</label>
+        <input type="date" id="hDate" required class="w-full border rounded-lg p-2 text-sm">
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-sm shadow">Save Holiday</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div id="settingsModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+    <button onclick="closeModal('settingsModal')" class="absolute top-3 right-4 text-gray-400 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <h3 class="font-bold text-lg mb-4">⚙️ Settings</h3>
+    <form onsubmit="saveSettings(event)" class="space-y-3">
+      <div>
+        <label class="text-xs font-bold block mb-1">Shop Name</label>
+        <input type="text" id="sShopName" class="w-full border rounded-lg p-2.5 text-sm">
+      </div>
+      <div>
+        <label class="text-xs font-bold block mb-1">Owner Name</label>
+        <input type="text" id="sOwnerName" class="w-full border rounded-lg p-2.5 text-sm">
+      </div>
+      <button type="submit" class="w-full py-2.5 bg-slate-900 text-white rounded-lg font-bold text-sm shadow">Save</button>
+    </form>
+    <div class="border-t mt-4 pt-4">
+      <p class="text-xs font-bold mb-2">🔐 App Password</p>
+      <button type="button" id="passSettingBtn" onclick="passSettingAction()" class="w-full py-2.5 border-2 border-slate-900 text-slate-900 rounded-lg font-bold text-sm">Set Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHANGE PASSWORD MODAL ============ -->
+<div id="passModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+    <button onclick="closeModal('passModal')" class="absolute top-3 right-4 text-gray-400 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <h3 class="font-bold text-lg mb-4"><i class="fa-solid fa-key text-slate-700"></i> Change Password</h3>
+    <form onsubmit="changePassSubmit(event)" class="space-y-3">
+      <div>
+        <label class="text-xs font-bold block mb-1">Current Password *</label>
+        <input type="password" id="pOld" required class="w-full border rounded-lg p-2.5 text-sm">
+      </div>
+      <div>
+        <label class="text-xs font-bold block mb-1">New Password (min 4) *</label>
+        <input type="password" id="pNew" required class="w-full border rounded-lg p-2.5 text-sm">
+      </div>
+      <div>
+        <label class="text-xs font-bold block mb-1">Confirm New Password *</label>
+        <input type="password" id="pNew2" required class="w-full border rounded-lg p-2.5 text-sm">
+      </div>
+      <p id="passErr" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2"></p>
+      <button type="submit" class="w-full py-2.5 bg-slate-900 text-white rounded-lg font-bold text-sm shadow">Save New Password</button>
+    </form>
+    <button onclick="removeLock()" class="w-full mt-3 py-2 text-rose-600 text-xs font-bold hover:underline">🔓 Remove password lock</button>
+  </div>
+</div>
+
+<!-- ============ PAYSLIP MODAL ============ -->
+<div id="slipModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeModal('slipModal')" class="absolute top-3 right-4 text-gray-400 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <div id="printable-slip" class="p-4 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 space-y-3 text-sm"></div>
+    <div class="flex gap-2 mt-4">
+      <button onclick="window.print()" class="flex-1 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-bold"><i class="fa-solid fa-print"></i> Print</button>
+      <button onclick="shareWhatsApp()" class="flex-1 py-2.5 bg-emerald-600 text-white rounded-lg text-sm font-bold"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+    </div>
+    <button onclick="markPaidFromSlip()" id="slipPaidBtn" class="w-full mt-2 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-bold"><i class="fa-solid fa-check"></i> Mark as PAID & Settle Khata</button>
+  </div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const LS = { w:'sm_workers', a:'sm_attendance', k:'sm_khata', h:'sm_holidays', p:'sm_payments', s:'sm_settings', auth:'sm_auth', skip:'sm_nolock' };
+function load(key, fb){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } }
+
+let workers   = load(LS.w, null);
+let attendance= load(LS.a, {});
+let khata     = load(LS.k, []);
+let holidays  = load(LS.h, []);
+let payments  = load(LS.p, []);
+let settings  = load(LS.s, { shopName:'My Shop', ownerName:'Shop Owner' });
+
+if (workers === null) {
+  workers = [
+    { id:'w1', name:'Sample Worker 1', role:'Counter', phone:'', salaryType:'MONTHLY', rate:12000 },
+    { id:'w2', name:'Sample Worker 2', role:'Helper',  phone:'', salaryType:'DAILY',   rate:450 }
+  ];
+  saveData();
+}
+
+function saveData(){
+  localStorage.setItem(LS.w, JSON.stringify(workers));
+  localStorage.setItem(LS.a, JSON.stringify(attendance));
+  localStorage.setItem(LS.k, JSON.stringify(khata));
+  localStorage.setItem(LS.h, JSON.stringify(holidays));
+  localStorage.setItem(LS.p, JSON.stringify(payments));
+  localStorage.setItem(LS.s, JSON.stringify(settings));
+}
+
+/* ================= HELPERS ================= */
+const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const money = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const pad = n => String(n).padStart(2,'0');
+const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const monthStr = () => todayStr().substring(0,7);
+const uid = p => p + '_' + Date.now() + Math.floor(Math.random()*999);
+const workerById = id => workers.find(w=>w.id===id);
+const isHoliday = d => holidays.some(h=>h.date===d);
+const monthlyEquiv = w => w.salaryType==='MONTHLY' ? w.rate : w.rate*26;
+
+function statusBadge(st){
+  const m = {
+    PRESENT:['bg-emerald-100 text-emerald-700','PRESENT'],
+    ABSENT:['bg-rose-100 text-rose-700','ABSENT'],
+    HALF:['bg-amber-100 text-amber-700','HALF DAY'],
+    LEAVE:['bg-blue-100 text-blue-700','LEAVE'],
+    HOLIDAY:['bg-purple-100 text-purple-700','HOLIDAY']
+  };
+  const [cls,label] = m[st] || ['bg-gray-100 text-gray-500','—'];
+  return `<span class="${cls} px-2 py-0.5 rounded font-bold text-[10px]">${label}</span>`;
+}
+
+/* ================= NAV ================= */
+const TABS = [
+  ['dashboard','fa-chart-pie','Home'],
+  ['attendance','fa-calendar-check','Attend'],
+  ['khata','fa-book-bookmark','Khata'],
+  ['payroll','fa-money-bill-wave','Salary'],
+  ['workers','fa-users','Staff'],
+  ['holidays','fa-umbrella-beach','Holiday']
+];
+let currentTab = 'dashboard';
+
+function buildNav(){
+  document.getElementById('deskNav').innerHTML = TABS.map(([id,icon,label]) =>
+    `<button onclick="switchTab('${id}')" data-tab="${id}" class="nav-d w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-slate-800"><i class="fa-solid ${icon} w-5"></i> ${label}</button>`
+  ).join('');
+  document.getElementById('mobNav').innerHTML = TABS.map(([id,icon,label]) =>
+    `<button onclick="switchTab('${id}')" data-tab="${id}" class="nav-m text-center p-1 flex-1"><i class="fa-solid ${icon} text-lg block"></i><span class="text-[10px]">${label}</span></button>`
+  ).join('');
+}
+
+function switchTab(id){
+  currentTab = id;
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('tab-'+id).classList.remove('hidden');
+  document.querySelectorAll('.nav-d').forEach(b=>{
+    const on = b.dataset.tab===id;
+    b.classList.toggle('bg-emerald-600',on); b.classList.toggle('text-white',on); b.classList.toggle('text-gray-300',!on);
+  });
+  document.querySelectorAll('.nav-m').forEach(b=>{
+    const on = b.dataset.tab===id;
+    b.classList.toggle('text-emerald-400',on); b.classList.toggle('text-gray-400',!on);
+  });
+  renderAll();
+  window.scrollTo(0,0);
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const t = todayStr(), m = monthStr();
+  const dayRec = attendance[t] || {};
+  let present = 0;
+  workers.forEach(w=>{ const s = dayRec[w.id]||'PRESENT'; if(s==='PRESENT'||s==='HALF') present++; });
+  document.getElementById('dPresent').textContent = `${present}/${workers.length}`;
+  document.getElementById('dWorkers').textContent = workers.length;
+
+  let adv=0, items=0, warnings=[];
+  workers.forEach(w=>{
+    let wa=0, wi=0;
+    khata.forEach(k=>{ if(k.workerId===w.id && !k.settled && k.date.startsWith(m)){ if(k.type==='CASH') wa+=+k.amount; else wi+=+k.amount; }});
+    adv+=wa; items+=wi;
+    const tot = wa+wi, limit = monthlyEquiv(w)*0.3;
+    if(tot>=limit && tot>=500) warnings.push(`${w.name} (${money(tot)})`);
+  });
+  document.getElementById('dAdvance').textContent = money(adv);
+  document.getElementById('dItems').textContent = money(items);
+
+  const box = document.getElementById('alertBox');
+  if(warnings.length){ box.classList.remove('hidden'); document.getElementById('alertText').textContent = 'These workers crossed 30% of salary in udhar/advance: ' + warnings.join(', ') + '. Remind them before payday!'; }
+  else box.classList.add('hidden');
+
+  const recent = [...khata].reverse().slice(0,6);
+  document.getElementById('dRecentKhata').innerHTML = recent.length ? recent.map(k=>{
+    const w = workerById(k.workerId)||{name:'?'};
+    const cash = k.type==='CASH';
+    return `<div class="py-2.5 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2">
+        <span class="p-1.5 rounded-md ${cash?'bg-rose-100 text-rose-600':'bg-amber-100 text-amber-600'}"><i class="fa-solid ${cash?'fa-hand-holding-dollar':'fa-basket-shopping'}"></i></span>
+        <div><p class="font-bold">${esc(w.name)}</p><p class="text-[11px] text-gray-500">${esc(k.description)} • ${k.date}${k.settled?' • ✅ settled':''}</p></div>
+      </div>
+      <span class="font-bold ${cash?'text-rose-600':'text-amber-600'}">${money(k.amount)}</span>
+    </div>`;
+  }).join('') : `<p class="text-xs text-gray-400 text-center py-6">No udhar/advance yet. Tap "+ Udhar" to add.</p>`;
+
+  document.getElementById('dTodayAtt').innerHTML = workers.length ? workers.map(w=>{
+    const st = isHoliday(t) ? 'HOLIDAY' : (dayRec[w.id]||'PRESENT');
+    return `<div class="py-2 flex items-center justify-between text-xs">
+      <span class="font-medium">${esc(w.name)} <span class="text-[10px] text-gray-400">(${esc(w.role||'Staff')})</span></span>${statusBadge(st)}
+    </div>`;
+  }).join('') : `<p class="text-xs text-gray-400 text-center py-6">No workers yet. Add staff first.</p>`;
+}
+
+/* ================= ATTENDANCE ================= */
+function renderAttendance(){
+  const d = document.getElementById('attDate').value || todayStr();
+  const rec = attendance[d] || {};
+  const hol = isHoliday(d);
+  const el = document.getElementById('attList');
+  if(!workers.length){ el.innerHTML = `<p class="text-xs text-gray-400 text-center py-8">Add workers first from the Staff tab.</p>`; return; }
+  el.innerHTML = (hol ? `<div class="bg-purple-50 text-purple-700 text-xs font-bold p-3">🏖️ ${esc(holidays.find(h=>h.date===d).name)} — Shop Holiday (paid, no salary cut)</div>` : '') +
+    workers.map(w=>{
+      const st = rec[w.id] || 'PRESENT';
+      const btn = (s,label,active) => `<button onclick="setStatus('${w.id}','${s}')" class="px-2.5 py-1.5 ${st===s?active:'bg-white hover:bg-gray-100 text-gray-600'}">${label}</button>`;
+      return `<div class="p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-[130px]"><p class="font-bold text-sm">${esc(w.name)}</p><p class="text-[11px] text-gray-400">${esc(w.role||'Staff')}</p></div>
+        <div class="flex items-center gap-2">
+          ${statusBadge(st)}
+          <div class="inline-flex rounded-lg border overflow-hidden text-xs">
+            ${btn('PRESENT','P','bg-emerald-600 text-white font-bold')}
+            ${btn('HALF','Half','bg-amber-500 text-white font-bold')}
+            ${btn('ABSENT','A','bg-rose-600 text-white font-bold')}
+            ${btn('LEAVE','L','bg-blue-600 text-white font-bold')}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+}
+function setStatus(id, st){
+  const d = document.getElementById('attDate').value;
+  if(!attendance[d]) attendance[d]={};
+  attendance[d][id]=st; saveData(); renderAttendance();
+}
+function markAllPresent(){
+  const d = document.getElementById('attDate').value;
+  if(!attendance[d]) attendance[d]={};
+  workers.forEach(w=>attendance[d][w.id]='PRESENT');
+  saveData(); renderAttendance();
+}
+
+/* ================= KHATA ================= */
+function toggleKType(){
+  const isItem = document.querySelector('input[name="kType"]:checked').value==='ITEM';
+  document.getElementById('kPresets').classList.toggle('hidden', !isItem);
+  document.getElementById('kDesc').placeholder = isItem ? 'e.g. 2 Cold Drinks + 1 Chips' : 'e.g. Emergency at home';
+}
+function preset(desc, amt){ document.getElementById('kDesc').value=desc; document.getElementById('kAmount').value=amt; }
+function openKhataModal(){
+  if(!workers.length){ alert('Please add a worker first (Staff tab).'); return; }
+  document.getElementById('kDate').value = todayStr();
+  toggleKType();
+  openModal('khataModal');
+}
+function saveKhata(e){
+  e.preventDefault();
+  khata.push({
+    id: uid('k'),
+    workerId: document.getElementById('kWorker').value,
+    type: document.querySelector('input[name="kType"]:checked').value,
+    description: document.getElementById('kDesc').value.trim(),
+    amount: Number(document.getElementById('kAmount').value),
+    date: document.getElementById('kDate').value,
+    settled: false
+  });
+  saveData(); closeModal('khataModal');
+  document.getElementById('kDesc').value=''; document.getElementById('kAmount').value='';
+  renderAll();
+}
+function deleteKhata(id){
+  if(!confirm('Delete this khata entry?')) return;
+  khata = khata.filter(k=>k.id!==id); saveData(); renderAll();
+}
+function renderKhataCards(){
+  const el = document.getElementById('khataCards');
+  if(!workers.length){ el.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-4">No workers yet.</p>`; return; }
+  el.innerHTML = workers.map(w=>{
+    let cash=0, item=0;
+    khata.forEach(k=>{ if(k.workerId===w.id && !k.settled){ if(k.type==='CASH') cash+=+k.amount; else item+=+k.amount; }});
+    const tot = cash+item, high = tot >= monthlyEquiv(w)*0.3 && tot>=500;
+    return `<div class="bg-white p-4 rounded-xl border shadow-sm ${high?'border-red-400 bg-red-50/40':''}">
+      <div class="flex justify-between items-start">
+        <div><p class="font-bold text-sm">${esc(w.name)} ${high?'🚨':''}</p><p class="text-[11px] text-gray-400">${esc(w.role||'Staff')}</p></div>
+        <span class="text-xs font-bold px-2 py-0.5 rounded ${tot>0?'bg-amber-100 text-amber-800':'bg-gray-100 text-gray-400'}">${money(tot)}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1 text-xs mt-2 pt-2 border-t">
+        <span>💵 Cash: <b class="text-rose-600">${money(cash)}</b></span>
+        <span>🛍️ Items: <b class="text-amber-600">${money(item)}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderKhataTable(){
+  const f = document.getElementById('khataFilter').value;
+  let list = [...khata].reverse();
+  if(f!=='ALL') list = list.filter(k=>k.workerId===f);
+  const tb = document.getElementById('khataTable');
+  tb.innerHTML = list.length ? list.map(k=>{
+    const w = workerById(k.workerId)||{name:'?'};
+    const cash = k.type==='CASH';
+    return `<tr class="hover:bg-gray-50">
+      <td class="p-2 text-gray-500">${k.date}</td>
+      <td class="p-2 font-bold">${esc(w.name)}</td>
+      <td class="p-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${cash?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">${cash?'CASH':'ITEM'}</span>${k.settled?' <span class="text-[10px] text-emerald-600 font-bold">✅</span>':''}</td>
+      <td class="p-2">${esc(k.description)}</td>
+      <td class="p-2 text-right font-bold ${cash?'text-rose-600':'text-amber-600'}">${money(k.amount)}</td>
+      <td class="p-2 text-right"><button onclick="deleteKhata('${k.id}')" class="text-gray-300 hover:text-red-500"><i class="fa-solid fa-trash"></i></button></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="6" class="p-6 text-center text-gray-400">No entries yet.</td></tr>`;
+}
+
+/* ================= PAYROLL ================= */
+function calcPayroll(w, month){
+  const [y,mo] = month.split('-').map(Number);
+  const dim = new Date(y, mo, 0).getDate();
+  const isCur = month === monthStr();
+  const lastDay = isCur ? Number(todayStr().substring(8,10)) : dim;
+  let present=0, half=0, absent=0, leave=0;
+  for(let d=1; d<=lastDay; d++){
+    const ds = `${month}-${pad(d)}`;
+    const st = (attendance[ds]||{})[w.id];
+    if(st==='PRESENT') present++;
+    else if(st==='HALF'){ present++; half++; }
+    else if(st==='ABSENT') absent++;
+    else if(st==='LEAVE') leave++;
+    else present++; // unmarked counts as present
+  }
+  let gross;
+  if(w.salaryType==='MONTHLY'){
+    const perDay = w.rate/dim;
+    gross = Math.round((lastDay - absent - half*0.5) * perDay);
+    gross = Math.min(gross, w.rate);
+  } else {
+    gross = Math.round((present - half*0.5) * w.rate);
+  }
+  let cash=0, item=0;
+  khata.forEach(k=>{ if(k.workerId===w.id && !k.settled && k.date.startsWith(month)){ if(k.type==='CASH') cash+=+k.amount; else item+=+k.amount; }});
+  const net = Math.max(0, gross - cash - item);
+  const paid = payments.some(p=>p.workerId===w.id && p.month===month);
+  return { present, half, absent, leave, lastDay, gross, cash, item, net, paid };
+}
+
+function renderPayroll(){
+  const m = document.getElementById('payMonth').value || monthStr();
+  const tb = document.getElementById('payTable');
+  if(!workers.length){ tb.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-400">Add workers first.</td></tr>`; }
+  else {
+    tb.innerHTML = workers.map(w=>{
+      const c = calcPayroll(w, m);
+      return `<tr class="hover:bg-gray-50">
+        <td class="p-3"><p class="font-bold text-sm">${esc(w.name)}</p><span class="text-[10px] text-gray-400">${esc(w.role||'')} • ${money(w.rate)}/${w.salaryType==='MONTHLY'?'mo':'day'}</span></td>
+        <td class="p-3">✅${c.present} ➗${c.half} ❌${c.absent}</td>
+        <td class="p-3 font-bold">${money(c.gross)}</td>
+        <td class="p-3 font-bold text-rose-600">-${money(c.cash)}</td>
+        <td class="p-3 font-bold text-amber-600">-${money(c.item)}</td>
+        <td class="p-3 font-extrabold text-emerald-700 text-sm">${money(c.net)}</td>
+        <td class="p-3 text-center whitespace-nowrap">
+          ${c.paid ? '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded">✅ PAID</span> ' : ''}
+          <button onclick="openSlip('${w.id}')" class="bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-md"><i class="fa-solid fa-file-invoice"></i> Slip</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+  const ph = document.getElementById('payHistory');
+  const list = [...payments].reverse().slice(0,10);
+  ph.innerHTML = list.length ? list.map(p=>{
+    const w = workerById(p.workerId)||{name:'?'};
+    return `<div class="py-2 flex justify-between"><span><b>${esc(w.name)}</b> — ${p.month}</span><span class="font-bold text-emerald-700">${money(p.amount)} ✅</span></div>`;
+  }).join('') : `<p class="text-gray-400 py-3 text-center">No payments recorded yet.</p>`;
+}
+
+let slipCtx = null;
+function openSlip(workerId){
+  const m = document.getElementById('payMonth').value || monthStr();
+  const w = workerById(workerId); if(!w) return;
+  const c = calcPayroll(w, m);
+  slipCtx = { w, m, c };
+  document.getElementById('printable-slip').innerHTML = `
+    <div class="text-center border-b pb-2">
+      <h2 class="text-lg font-bold uppercase">🏪 ${esc(settings.shopName)}</h2>
+      <p class="text-[11px] text-gray-500">Salary Slip — ${m}</p>
+    </div>
+    <div class="text-xs grid grid-cols-2 gap-1">
+      <span><b>Worker:</b> ${esc(w.name)}</span><span><b>Role:</b> ${esc(w.role||'Staff')}</span>
+      <span><b>Rate:</b> ${money(w.rate)}/${w.salaryType==='MONTHLY'?'month':'day'}</span><span><b>Phone:</b> ${esc(w.phone||'—')}</span>
+    </div>
+    <div class="text-xs border-t border-b py-2 space-y-1">
+      <div class="flex justify-between"><span>Present days (till ${c.lastDay}):</span><b>${c.present} (half: ${c.half})</b></div>
+      <div class="flex justify-between"><span>Absent days:</span><b>${c.absent}</b></div>
+      <div class="flex justify-between"><span>Earned Salary:</span><b>${money(c.gross)}</b></div>
+      <div class="flex justify-between text-rose-600"><span>Less: Cash Advance:</span><b>-${money(c.cash)}</b></div>
+      <div class="flex justify-between text-amber-600"><span>Less: Shop Items:</span><b>-${money(c.item)}</b></div>
+      <div class="flex justify-between pt-1 border-t text-base font-extrabold text-emerald-700"><span>NET PAY:</span><span>${money(c.net)}</span></div>
+    </div>
+    <div class="text-[10px] text-gray-500 flex justify-between items-end">
+      <div><p>By: ${esc(settings.ownerName)}</p><p>${new Date().toLocaleString()}</p></div>
+      <p class="border-t border-gray-400 pt-1 px-3">Worker Sign</p>
+    </div>`;
+  document.getElementById('slipPaidBtn').style.display = c.paid ? 'none' : 'block';
+  openModal('slipModal');
+}
+function markPaidFromSlip(){
+  if(!slipCtx) return;
+  const { w, m, c } = slipCtx;
+  if(!confirm(`Mark ${w.name} as PAID (${money(c.net)}) for ${m}?\nThis settles all khata entries of this month.`)) return;
+  khata.forEach(k=>{ if(k.workerId===w.id && k.date.startsWith(m)) k.settled = true; });
+  payments.push({ id: uid('p'), workerId: w.id, month: m, amount: c.net, date: todayStr() });
+  saveData(); closeModal('slipModal'); renderAll();
+}
+function shareWhatsApp(){
+  if(!slipCtx) return;
+  const { w, m, c } = slipCtx;
+  const text = `*🏪 ${settings.shopName} — Salary Slip (${m})*%0A` +
+    `Worker: *${w.name}*%0A` +
+    `Present: ${c.present} days | Half: ${c.half} | Absent: ${c.absent}%0A` +
+    `------------------------%0A` +
+    `Earned Salary: ${money(c.gross)}%0A` +
+    `Cash Advance: -${money(c.cash)}%0A` +
+    `Shop Items: -${money(c.item)}%0A` +
+    `*NET PAY: ${money(c.net)}*%0A` +
+    `------------------------%0A` +
+    `— ${settings.ownerName}`;
+  let phone = (w.phone||'').replace(/\D/g,'');
+  if(phone.length===10) phone = '91'+phone;
+  window.open(phone ? `https://wa.me/${phone}?text=${text}` : `https://api.whatsapp.com/send?text=${text}`, '_blank');
+}
+
+/* ================= WORKERS ================= */
+function openWorkerModal(edit){
+  document.getElementById('wTitle').textContent = edit ? 'Edit Worker' : 'Add Worker';
+  document.getElementById('wId').value = edit ? edit.id : '';
+  document.getElementById('wName').value = edit ? edit.name : '';
+  document.getElementById('wRole').value = edit ? (edit.role||'') : '';
+  document.getElementById('wPhone').value = edit ? (edit.phone||'') : '';
+  document.getElementById('wType').value = edit ? edit.salaryType : 'MONTHLY';
+  document.getElementById('wRate').value = edit ? edit.rate : '';
+  openModal('workerModal');
+}
+function editWorker(id){ openWorkerModal(workerById(id)); }
+function saveWorker(e){
+  e.preventDefault();
+  const id = document.getElementById('wId').value;
+  const data = {
+    name: document.getElementById('wName').value.trim(),
+    role: document.getElementById('wRole').value.trim() || 'Staff',
+    phone: document.getElementById('wPhone').value.trim(),
+    salaryType: document.getElementById('wType').value,
+    rate: Number(document.getElementById('wRate').value)
+  };
+  if(id){ const w = workerById(id); Object.assign(w, data); }
+  else workers.push({ id: uid('w'), ...data });
+  saveData(); closeModal('workerModal'); renderAll();
+}
+function deleteWorker(id){
+  const w = workerById(id);
+  if(!confirm(`Remove ${w.name} from staff?`)) return;
+  workers = workers.filter(x=>x.id!==id); saveData(); renderAll();
+}
+function renderWorkers(){
+  const el = document.getElementById('workerCards');
+  el.innerHTML = workers.length ? workers.map(w=>`
+    <div class="bg-white p-4 rounded-xl border shadow-sm">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="font-bold">${esc(w.name)}</p>
+          <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded">${esc(w.role||'Staff')}</span>
+        </div>
+        <div class="flex gap-1">
+          <button onclick="editWorker('${w.id}')" class="text-gray-400 hover:text-blue-500 p-1 text-xs"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="deleteWorker('${w.id}')" class="text-gray-300 hover:text-red-500 p-1 text-xs"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 mt-2"><i class="fa-solid fa-phone text-gray-300 mr-1"></i>${esc(w.phone||'No phone')}</p>
+      <p class="text-xs font-bold mt-1">${money(w.rate)} / ${w.salaryType==='MONTHLY'?'month':'day'}</p>
+    </div>`).join('') :
+    `<p class="text-xs text-gray-400 col-span-full text-center py-8">No workers yet. Tap "Add Worker" to add your 15 staff.</p>`;
+}
+
+/* ================= HOLIDAYS ================= */
+function saveHoliday(e){
+  e.preventDefault();
+  holidays.push({ id: uid('h'), name: document.getElementById('hName').value.trim(), date: document.getElementById('hDate').value });
+  holidays.sort((a,b)=>a.date.localeCompare(b.date));
+  saveData(); closeModal('holidayModal');
+  document.getElementById('hName').value='';
+  renderAll();
+}
+function deleteHoliday(id){ holidays = holidays.filter(h=>h.id!==id); saveData(); renderAll(); }
+function renderHolidays(){
+  const el = document.getElementById('holidayList');
+  el.innerHTML = holidays.length ? holidays.map(h=>`
+    <div class="py-2.5 flex justify-between items-center text-xs">
+      <div><p class="font-bold text-sm">${esc(h.name)}</p><p class="text-[11px] text-gray-400">${h.date}</p></div>
+      <button onclick="deleteHoliday('${h.id}')" class="text-gray-300 hover:text-red-500 p-1"><i class="fa-solid fa-trash"></i></button>
+    </div>`).join('') :
+    `<p class="text-xs text-gray-400 text-center py-6">No holidays added.</p>`;
+}
+
+/* ================= SETTINGS / BACKUP ================= */
+function openSettings(){
+  document.getElementById('sShopName').value = settings.shopName;
+  document.getElementById('sOwnerName').value = settings.ownerName;
+  document.getElementById('passSettingBtn').textContent = auth ? '🔐 Change Password' : '🔐 Set Password (lock the app)';
+  openModal('settingsModal');
+}
+function saveSettings(e){
+  e.preventDefault();
+  settings.shopName = document.getElementById('sShopName').value.trim() || 'My Shop';
+  settings.ownerName = document.getElementById('sOwnerName').value.trim() || 'Shop Owner';
+  saveData(); closeModal('settingsModal'); applySettings();
+}
+function applySettings(){
+  document.getElementById('sideShopName').textContent = settings.shopName;
+  document.getElementById('topShopName').textContent = settings.shopName;
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify({workers,attendance,khata,holidays,payments,settings},null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `shop_backup_${todayStr()}.json`;
+  a.click();
+}
+function importData(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      if(!d.workers) throw 0;
+      workers=d.workers; attendance=d.attendance||{}; khata=d.khata||[]; holidays=d.holidays||[]; payments=d.payments||[]; settings=d.settings||settings;
+      saveData(); applySettings(); renderAll();
+      alert('✅ Data restored successfully!');
+    }catch(e){ alert('❌ Invalid backup file.'); }
+  };
+  reader.readAsText(file);
+  ev.target.value='';
+}
+
+/* ================= PASSWORD LOCK ================= */
+const IDLE_MS = 5 * 60 * 1000;   // auto-lock after 5 minutes of no activity
+const MAX_TRIES = 5;             // wrong attempts before temporary lockout
+const LOCKOUT_MS = 30 * 1000;    // lockout duration
+
+let auth = load(LS.auth, null);  // { salt, hash, fails, lockUntil, rq:{q,salt,hash} }
+let lockMode = 'unlock';         // 'setup' | 'unlock' | 'reset'
+let idleTimer = null;
+
+function saveAuth(){
+  if(auth) localStorage.setItem(LS.auth, JSON.stringify(auth));
+  else localStorage.removeItem(LS.auth);
+}
+function randomSalt(){
+  return Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+async function hashPass(text, salt){
+  const data = salt + '|' + text;
+  if(window.crypto && crypto.subtle){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  // Fallback for browsers that block crypto.subtle (simple hash)
+  let h = 0x811c9dc5;
+  for(let i=0;i<data.length;i++){ h ^= data.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return 'fnv' + h.toString(16);
+}
+async function checkCurrent(p){
+  return !!auth && (await hashPass(p, auth.salt)) === auth.hash;
+}
+
+function setLockError(msg){
+  const el = document.getElementById('lockError');
+  el.textContent = msg;
+  el.classList.toggle('hidden', !msg);
+}
+function toggleShowPw(show){
+  ['lockPass','lockPass2'].forEach(id=>{ document.getElementById(id).type = show ? 'text' : 'password'; });
+}
+
+function showLock(mode){
+  lockMode = mode;
+  const isSetup = mode === 'setup' || mode === 'reset';
+  document.getElementById('lockTitle').textContent =
+    mode==='setup' ? 'Create App Password' : mode==='reset' ? 'Set New Password' : 'Shop Locked';
+  document.getElementById('lockSub').textContent =
+    mode==='unlock' ? 'Enter your password to open the shop manager.'
+                    : 'Minimum 4 characters. Keep it safe — you need it to open the app.';
+  document.getElementById('lockBtn').textContent = mode==='unlock' ? 'Unlock' : 'Save Password';
+  document.getElementById('lockConfirmWrap').classList.toggle('hidden', !isSetup);
+  document.getElementById('lockRecoveryWrap').classList.toggle('hidden', mode!=='setup');
+  document.getElementById('lockSkip').classList.toggle('hidden', mode!=='setup');
+  document.getElementById('lockForgot').classList.toggle('hidden', mode!=='unlock');
+  ['lockPass','lockPass2','lockRQ','lockRA'].forEach(id=>document.getElementById(id).value='');
+  document.querySelector('input[onchange^="toggleShowPw"]').checked = false;
+  toggleShowPw(false);
+  setLockError('');
+  openModal('lockScreen');
+  setTimeout(()=>document.getElementById('lockPass').focus(), 50);
+}
+function hideLock(){
+  closeModal('lockScreen');
+  resetIdle();
+}
+function lockApp(){
+  if(!auth){
+    alert('No password is set yet.\nOpen Settings → Set Password to lock the app.');
+    return;
+  }
+  showLock('unlock');
+}
+function skipPassword(){
+  localStorage.setItem(LS.skip, '1');
+  hideLock();
+}
+
+async function handleLockSubmit(e){
+  e.preventDefault();
+  const p = document.getElementById('lockPass').value;
+
+  if(lockMode === 'unlock') return doUnlock(p);
+
+  if(p.length < 4) return setLockError('Password must be at least 4 characters.');
+  if(p !== document.getElementById('lockPass2').value) return setLockError('Passwords do not match.');
+
+  const salt = randomSalt();
+  const hash = await hashPass(p, salt);
+
+  if(lockMode === 'setup'){
+    const q = document.getElementById('lockRQ').value.trim();
+    const a = document.getElementById('lockRA').value.trim();
+    if(!q || !a) return setLockError('Please enter a recovery question and answer (needed if you forget the password).');
+    const rs = randomSalt();
+    auth = { salt, hash, fails:0, lockUntil:0,
+             rq:{ q, salt:rs, hash: await hashPass(a.toLowerCase(), rs) } };
+  } else {
+    // reset after successful recovery answer: keep the same recovery question
+    auth = { ...auth, salt, hash, fails:0, lockUntil:0 };
+  }
+
+  saveAuth();
+  localStorage.removeItem(LS.skip);
+  alert('✅ Password saved. The app is now protected.');
+  hideLock();
+}
+
+async function doUnlock(p){
+  if(auth.lockUntil && auth.lockUntil > Date.now()){
+    const secs = Math.ceil((auth.lockUntil - Date.now())/1000);
+    return setLockError(`Too many wrong attempts. Try again in ${secs} seconds.`);
+  }
+  const h = await hashPass(p, auth.salt);
+  if(h === auth.hash){
+    auth.fails = 0; auth.lockUntil = 0; saveAuth();
+    hideLock();
+    return;
+  }
+  auth.fails = (auth.fails||0) + 1;
+  if(auth.fails >= MAX_TRIES){
+    auth.fails = 0;
+    auth.lockUntil = Date.now() + LOCKOUT_MS;
+    setLockError('Too many wrong attempts. Locked for 30 seconds.');
+  } else {
+    setLockError(`Wrong password. ${MAX_TRIES - auth.fails} attempt(s) left.`);
+  }
+  saveAuth();
+  document.getElementById('lockPass').value = '';
+  document.getElementById('lockPass').focus();
+}
+
+async function forgotPassword(){
+  if(!auth || !auth.rq){
+    alert('No recovery question was set, so the password cannot be recovered.\n\n' +
+          'To get in again you would need to clear this browser\'s data for the app, ' +
+          'which DELETES all shop data saved in this browser.');
+    return;
+  }
+  const ans = prompt(`Recovery question:\n\n${auth.rq.q}\n\nType your answer:`);
+  if(ans === null) return;
+  const h = await hashPass(ans.trim().toLowerCase(), auth.rq.salt);
+  if(h !== auth.rq.hash) return alert('❌ Wrong answer.');
+  showLock('reset');
+}
+
+function openPassModal(){
+  ['pOld','pNew','pNew2'].forEach(id=>document.getElementById(id).value='');
+  setPassErr('');
+  openModal('passModal');
+}
+function setPassErr(msg){
+  const el = document.getElementById('passErr');
+  el.textContent = msg;
+  el.classList.toggle('hidden', !msg);
+}
+function passSettingAction(){
+  closeModal('settingsModal');
+  if(auth){
+    openPassModal();
+  } else {
+    localStorage.removeItem(LS.skip);
+    showLock('setup');
+  }
+}
+async function changePassSubmit(e){
+  e.preventDefault();
+  const oldP = document.getElementById('pOld').value;
+  const n1 = document.getElementById('pNew').value;
+  const n2 = document.getElementById('pNew2').value;
+  if(!(await checkCurrent(oldP))) return setPassErr('Current password is wrong.');
+  if(n1.length < 4) return setPassErr('New password must be at least 4 characters.');
+  if(n1 !== n2) return setPassErr('New passwords do not match.');
+  const salt = randomSalt();
+  auth.salt = salt;
+  auth.hash = await hashPass(n1, salt);
+  auth.fails = 0; auth.lockUntil = 0;
+  saveAuth();
+  closeModal('passModal');
+  alert('✅ Password changed successfully.');
+}
+async function removeLock(){
+  const oldP = document.getElementById('pOld').value;
+  if(!(await checkCurrent(oldP))) return setPassErr('Type your current password in the box above, then click remove.');
+  if(!confirm('Remove the password lock? Anyone using this device will be able to open the app.')) return;
+  auth = null;
+  saveAuth();
+  localStorage.setItem(LS.skip, '1');
+  closeModal('passModal');
+  alert('🔓 Password lock removed. Your data is safe.');
+}
+
+// Auto-lock on inactivity
+function resetIdle(){
+  clearTimeout(idleTimer);
+  if(!auth) return;
+  if(!document.getElementById('lockScreen').classList.contains('hidden')) return;
+  idleTimer = setTimeout(lockApp, IDLE_MS);
+}
+['click','keydown','mousemove','touchstart','scroll'].forEach(ev=>
+  document.addEventListener(ev, resetIdle, { passive:true })
+);
+
+function initLock(){
+  if(auth) showLock('unlock');
+  else if(localStorage.getItem(LS.skip)) hideLock();
+  else showLock('setup');
+}
+
+/* ================= MODALS / INIT ================= */
+function openModal(id){ const m=document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+function closeModal(id){ const m=document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+function fillSelects(){
+  const opts = workers.map(w=>`<option value="${w.id}">${esc(w.name)} (${esc(w.role||'Staff')})</option>`).join('');
+  document.getElementById('kWorker').innerHTML = opts;
+  const prev = document.getElementById('khataFilter').value;
+  document.getElementById('khataFilter').innerHTML = `<option value="ALL">All Workers</option>` + opts;
+  if([...document.getElementById('khataFilter').options].some(o=>o.value===prev)) document.getElementById('khataFilter').value = prev;
+}
+
+function renderAll(){
+  fillSelects();
+  applySettings();
+  renderDashboard();
+  renderAttendance();
+  renderKhataCards();
+  renderKhataTable();
+  renderPayroll();
+  renderWorkers();
+  renderHolidays();
+}
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  buildNav();
+  applySettings();
+  document.getElementById('attDate').value = todayStr();
+  document.getElementById('payMonth').value = monthStr();
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  switchTab('dashboard');
+  initLock();
+});
+</script>
+</body>
+</html>
